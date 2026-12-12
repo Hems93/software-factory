@@ -512,6 +512,19 @@ class Orchestrator:
         self._commit(s, "state_transition", "orchestrator", {"action": "started", "task_id": task_id,
                                                               "assignment_id": assignment_id}, task_id=task_id)
 
+    def abandon_attempt(self, task_id: str, reason: str) -> str:
+        """End an attempt whose agent session stopped without a valid hand-off (turn limit,
+        model unavailable). Counts as a failed attempt, so retry limits still apply."""
+        s = self._mutable()
+        task = self._task_in(s, task_id)
+        if task["status"] != "IN_PROGRESS":
+            raise TransitionError(f"{task_id} is not in progress")
+        self._fail_task(s, task, f"attempt abandoned: {reason}")
+        self._commit(s, "state_transition", "orchestrator", {"action": "attempt_abandoned", "task_id": task_id,
+                                                              "reason": reason}, task_id=task_id)
+        self._enforce_limits()
+        return self._state["tasks"][task_id]["status"] if self._state["state"] != "BLOCKED" else "BLOCKED"
+
     def capture(
         self,
         role: str,

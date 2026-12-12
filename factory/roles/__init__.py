@@ -24,27 +24,29 @@ ROLES = ("manager", "builder", "tester", "reviewer")
 ROLE_DIR = Path(__file__).resolve().parent
 MANIFEST_FILE = "manifest.json"
 FROZEN_GLOBS = ("briefs/*.md", "spec/*.json", "schemas/*.json")
+FACTORY_DIR = "factory-logs"  # the run's trail inside the challenge repo (official rules)
 INPUT_CONTRACT = "role_input/1"
 OUTPUT_CONTRACT = "role_output/1"
 
 # Paths no role may write (C§8, C§1.3). Matched with fnmatch; '*' crosses '/'.
 PROTECTED_WRITE = (
     ".git", ".git/*",
-    ".factory/policy", ".factory/policy/*", ".factory/paths.yaml",
-    ".factory/ledger.jsonl", ".factory/state.json", ".factory/state.next.json",
-    ".factory/evidence", ".factory/evidence/*", ".factory/handoffs/*", ".factory/reviews/*",
+    "factory-logs/policy", "factory-logs/policy/*", "factory-logs/paths.yaml",
+    "factory-logs/ledger.jsonl", "factory-logs/state.json", "factory-logs/state.next.json",
+    "factory-logs/evidence", "factory-logs/evidence/*", "factory-logs/handoffs/*", "factory-logs/reviews/*",
+    "factory-logs/agent-log.txt", "factory-logs/reporter-log.txt", "factory-logs/issues-seen.json",
 )
 # Substrings that may not appear in any command argument (guardrail; see docs/ROLES.md).
-PROTECTED_TOKENS = ("ledger.jsonl", "state.json", "state.next.json", ".factory/policy",
-                    ".factory/evidence", ".factory/handoffs", ".factory/reviews", ".git/")
+PROTECTED_TOKENS = ("ledger.jsonl", "state.json", "state.next.json", "factory-logs/policy",
+                    "factory-logs/evidence", "factory-logs/handoffs", "factory-logs/reviews", ".git/")
 SECRETS = (".env", ".env.*", "*/.env", "*/.env.*", "*.pem", "*.key", "*id_rsa*", "*id_ed25519*",
            "*credentials*", "secrets/*", "*/secrets/*", ".netrc", "*/.netrc")
-FACTORY_RECORDS = (".factory/ledger.jsonl", ".factory/evidence/*", ".factory/handoffs/*", ".factory/reviews/*")
-MANAGER_DOCS = (".factory/PROBLEM_BRIEF.md", ".factory/ASSUMPTIONS.md", ".factory/RISKS.md",
-                ".factory/HUMAN_IMPACT.md", ".factory/PLAN.md", ".factory/intake/INTAKE_REPORT.md",
-                ".factory/DELIVERY_REPORT.md", ".factory/BLOCKED_REPORT.md")
-APPEND_ONLY = (".factory/DECISIONS.md", ".factory/FAILURES.md")
-TEST_PLAN = ".factory/TEST_PLAN.md"
+FACTORY_RECORDS = ("factory-logs/ledger.jsonl", "factory-logs/evidence/*", "factory-logs/handoffs/*", "factory-logs/reviews/*")
+MANAGER_DOCS = ("factory-logs/PROBLEM_BRIEF.md", "factory-logs/ASSUMPTIONS.md", "factory-logs/RISKS.md",
+                "factory-logs/HUMAN_IMPACT.md", "factory-logs/PLAN.md", "factory-logs/intake/INTAKE_REPORT.md",
+                "factory-logs/DELIVERY_REPORT.md", "factory-logs/BLOCKED_REPORT.md")
+APPEND_ONLY = ("factory-logs/DECISIONS.md", "factory-logs/FAILURES.md")
+TEST_PLAN = "factory-logs/TEST_PLAN.md"
 
 
 class RoleContractError(Exception):
@@ -168,7 +170,9 @@ class Permissions:
 
     def _classes(self, path: str) -> set:
         classes = set()
-        if _matches(path, self.paths.tests):
+        if path.startswith(FACTORY_DIR + "/"):
+            pass  # factory documents and records are never source code or tests, whatever the globs say
+        elif _matches(path, self.paths.tests):
             classes.add("tests")
         elif _matches(path, self.paths.source):
             classes.add("source")

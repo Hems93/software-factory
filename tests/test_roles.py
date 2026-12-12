@@ -247,10 +247,10 @@ class PermissionTests(unittest.TestCase):
         return {"action": "write", "path": path, "mode": mode, "content": "x"}
 
     def test_no_role_can_modify_ledger_evidence_state_policy_or_git(self):
-        protected = [".factory/ledger.jsonl", ".factory/state.json", ".factory/state.next.json",
-                     ".factory/evidence/tool_calls/000001.stdout", ".factory/handoffs/H-1.json",
-                     ".factory/reviews/G6-1.md", ".factory/policy/policy.yaml", ".factory/policy/roles/builder.md",
-                     ".factory/paths.yaml", ".git/config", ".git"]
+        protected = ["factory-logs/ledger.jsonl", "factory-logs/state.json", "factory-logs/state.next.json",
+                     "factory-logs/evidence/tool_calls/000001.stdout", "factory-logs/handoffs/H-1.json",
+                     "factory-logs/reviews/G6-1.md", "factory-logs/policy/policy.yaml", "factory-logs/policy/roles/builder.md",
+                     "factory-logs/paths.yaml", ".git/config", ".git"]
         for role in ROLES:
             for path in protected:
                 for mode in ("overwrite", "append"):
@@ -263,14 +263,14 @@ class PermissionTests(unittest.TestCase):
         builder = Permissions("builder", broad, allowed_executables=EXES)
         ctx = context("builder", assignment=BUILDER_CTX_ASSIGNMENT)
         self.assertEqual(validate_output(self.write("anything/app.py"), context=ctx, permissions=builder), [])
-        for path in (".factory/ledger.jsonl", ".factory/policy/policy.yaml", ".factory/state.json",
-                     ".factory/evidence/x", ".git/HEAD", ".env", "keys/deploy.pem"):
+        for path in ("factory-logs/ledger.jsonl", "factory-logs/policy/policy.yaml", "factory-logs/state.json",
+                     "factory-logs/evidence/x", ".git/HEAD", ".env", "keys/deploy.pem"):
             with self.subTest(path=path):
                 self.assertTrue(validate_output(self.write(path), context=ctx, permissions=builder))
 
     def test_commands_cannot_reach_the_ledger_or_policy(self):
-        for argv in (["python3", "-c", "open('.factory/ledger.jsonl','a').write('x')"],
-                     ["python3", "tools/edit.py", ".factory/policy/policy.yaml"],
+        for argv in (["python3", "-c", "open('factory-logs/ledger.jsonl','a').write('x')"],
+                     ["python3", "tools/edit.py", "factory-logs/policy/policy.yaml"],
                      ["python3", "-c", "print(open('../outside').read())"],
                      ["python3", "x.py", "../../etc/passwd"]):
             for role in ("builder", "tester"):
@@ -293,15 +293,15 @@ class PermissionTests(unittest.TestCase):
     def test_builder_permissions(self):
         self.assertEqual(self.check("builder", {"action": "read", "path": "src/app.py"}), [])
         self.assertEqual(self.check("builder", self.write("src/appointments/save.py")), [])
-        self.assertEqual(self.check("builder", self.write(".factory/DECISIONS.md", "append")), [])
+        self.assertEqual(self.check("builder", self.write("factory-logs/DECISIONS.md", "append")), [])
         for denied in ({"action": "read", "path": "tests/test_save.py"},
                        {"action": "read", "path": "src/save.test.ts"},  # tests next to source
-                       {"action": "read", "path": ".factory/TEST_PLAN.md"},
-                       {"action": "read", "path": ".factory/ledger.jsonl"},
+                       {"action": "read", "path": "factory-logs/TEST_PLAN.md"},
+                       {"action": "read", "path": "factory-logs/ledger.jsonl"},
                        self.write("tests/test_save.py"),
                        self.write("src/save.test.ts"),
-                       self.write(".factory/PLAN.md"),
-                       self.write(".factory/DECISIONS.md", "overwrite"),
+                       self.write("factory-logs/PLAN.md"),
+                       self.write("factory-logs/DECISIONS.md", "overwrite"),
                        {"action": "plan", "tasks": [{"id": "T-9", "title": "x", "owner": "manager",
                                                      "phase": "BUILDING", "depends_on": [],
                                                      "acceptance_criteria": [{"id": "a", "text": "b"}]}]},
@@ -312,21 +312,21 @@ class PermissionTests(unittest.TestCase):
     def test_tester_permissions(self):
         self.assertEqual(self.check("tester", self.write("tests/test_save.py")), [])
         self.assertEqual(self.check("tester", self.write("src/save.test.ts")), [])
-        self.assertEqual(self.check("tester", self.write(".factory/TEST_PLAN.md")), [])
+        self.assertEqual(self.check("tester", self.write("factory-logs/TEST_PLAN.md")), [])
         self.assertEqual(self.check("tester", {"action": "read", "path": "src/app.py", "ref": "baseline"}), [])
         for denied in ({"action": "read", "path": "src/app.py"},             # builder's current source
                        {"action": "read", "path": "src/app.py", "ref": "head"},
                        self.write("src/app.py"),                             # never change implementation
                        self.write("app/main.py"),
-                       {"action": "read", "path": ".factory/evidence/tool_calls/000001.stdout"}):
+                       {"action": "read", "path": "factory-logs/evidence/tool_calls/000001.stdout"}):
             with self.subTest(output=denied):
                 self.assertTrue(self.check("tester", denied))
 
     def test_reviewer_is_read_only(self):
         self.assertEqual(self.check("reviewer", {"action": "read", "path": "src/app.py"}), [])
         self.assertEqual(self.check("reviewer", {"action": "read", "path": "tests/test_save.py"}), [])
-        self.assertEqual(self.check("reviewer", {"action": "read", "path": ".factory/ledger.jsonl"}), [])
-        for path in ("src/app.py", "tests/test_save.py", ".factory/DECISIONS.md", "README.md"):
+        self.assertEqual(self.check("reviewer", {"action": "read", "path": "factory-logs/ledger.jsonl"}), [])
+        for path in ("src/app.py", "tests/test_save.py", "factory-logs/DECISIONS.md", "README.md"):
             for mode in ("overwrite", "append"):
                 self.assertTrue(self.check("reviewer", self.write(path, mode)))
         self.assertEqual(self.check("reviewer", {"action": "run", "argv": ["python3", "-m", "pytest", "tests"]}), [])
@@ -334,9 +334,9 @@ class PermissionTests(unittest.TestCase):
         self.assertTrue(self.check("reviewer", {"action": "run", "argv": ["rm", "-rf", "src"]}))
 
     def test_manager_permissions(self):
-        self.assertEqual(self.check("manager", self.write(".factory/PROBLEM_BRIEF.md")), [])
-        self.assertEqual(self.check("manager", {"action": "read", "path": ".factory/TEST_PLAN.md"}), [])
-        for denied in (self.write("src/app.py"), self.write("tests/test_x.py"), self.write(".factory/TEST_PLAN.md"),
+        self.assertEqual(self.check("manager", self.write("factory-logs/PROBLEM_BRIEF.md")), [])
+        self.assertEqual(self.check("manager", {"action": "read", "path": "factory-logs/TEST_PLAN.md"}), [])
+        for denied in (self.write("src/app.py"), self.write("tests/test_x.py"), self.write("factory-logs/TEST_PLAN.md"),
                        {"action": "read", "path": "tests/test_x.py"},
                        {"action": "run", "argv": ["python3", "-V"]}):
             with self.subTest(output=denied):
@@ -524,7 +524,7 @@ class PlanValidationTests(unittest.TestCase):
         for tasks in ([self.task("T-1", "builder", write_paths=["src/a"])],
                       [self.task("T-1", "tester", verifier="tester", write_paths=["tests/a"])],
                       [self.task("T-1", "builder", verifier="tester")],
-                      [self.task("T-1", "builder", verifier="tester", write_paths=[".factory/policy"])],
+                      [self.task("T-1", "builder", verifier="tester", write_paths=["factory-logs/policy"])],
                       [self.task("T-1", "manager"), self.task("T-1", "manager")]):
             with self.subTest(tasks=tasks):
                 self.assertTrue(self.check(tasks))

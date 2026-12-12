@@ -285,15 +285,17 @@ class ModelGateway:
         permissions: Permissions,
         *,
         task_id: Optional[str] = None,
+        history: Sequence[Mapping[str, str]] = (),
     ) -> Dict[str, Any]:
         """Ask the role's model for one action and return it only if it passes the contract.
 
+        ``history`` carries the earlier turns of this invocation (action, result).
         W§7.2: retry once on the same model with the errors attached, then
         each fallback model; then record a failure and raise.
         """
         role = context["role"]
         chain = self.config.models[role]
-        base = build_messages(context)
+        base = build_messages(context) + [dict(m) for m in history]
         plan = [(chain[0], False), (chain[0], True)] + [(name, True) for name in chain[1:]]
         last_reply: Optional[str] = None
         last_errors: List[str] = []
