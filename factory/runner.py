@@ -374,13 +374,24 @@ class FactoryRun:
         return inputs
 
     def _ui_library_rules(self) -> List[str]:
-        """Agent rule files shipped inside dependencies (e.g. a UI kit's agents/llms.txt)."""
-        found = []
-        modules = self.root / "node_modules"
-        if modules.is_dir():
-            for path in sorted(modules.glob("**/agents/llms*.txt"))[:10]:
-                found.append(path.relative_to(self.root).as_posix())
-        return found
+        """Agent rule files shipped inside dependencies (e.g. a UI kit's agents/llms.txt).
+
+        Bounded search: only the direct dependencies of the root and of each workspace
+        package (node_modules/<pkg> and node_modules/@scope/<pkg>), never the whole tree.
+        """
+        found: List[str] = []
+        module_dirs = [self.root / "node_modules"]
+        for pattern in ("*/node_modules", "*/*/node_modules"):
+            module_dirs += [d for d in self.root.glob(pattern) if "node_modules" not in d.parent.parts]
+        for modules in module_dirs:
+            if not modules.is_dir():
+                continue
+            for pattern in ("*/agents/llms*.txt", "@*/*/agents/llms*.txt"):
+                for path in sorted(modules.glob(pattern)):
+                    rel = path.relative_to(self.root).as_posix()
+                    if rel not in found:
+                        found.append(rel)
+        return found[:10]
 
     # -- gates -----------------------------------------------------------------------------------
 

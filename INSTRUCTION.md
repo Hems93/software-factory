@@ -31,7 +31,11 @@ Models whose names contain "claude" or "opus" are refused.
 ```bash
 python3 -m factory check
 ```
-Every line must say `ok`. The check never prints a secret.
+Every line must say `ok`. The check never prints a secret. Then prove the live connections:
+```bash
+python3 -m factory ping-model     # one real call to your free/open model
+python3 -m factory report-test    # stages + heartbeat to the big screen (add --with-done only if told to)
+```
 
 ## 4. Start a job
 ```bash

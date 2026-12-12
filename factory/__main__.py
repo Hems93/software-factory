@@ -4,6 +4,8 @@
   python3 -m factory run --repo URL --problem FILE --workdir DIR
   python3 -m factory resume --workdir DIR       # after a restart: continues where it stopped
   python3 -m factory status --workdir DIR       # follow the job: stage, tasks, gates, usage
+  python3 -m factory ping-model                 # prove the free/open model answers
+  python3 -m factory report-test                # prove big-screen reporting (stages + heartbeat)
 """
 
 from __future__ import annotations
@@ -59,6 +61,61 @@ def cmd_check(_: argparse.Namespace) -> int:
     line(bool(os.environ.get("FACTORY_FORBIDDEN_NAMES")), "forbidden names configured (organiser, client)")
     print("\nREADY" if ok else "\nNOT READY: fix the [!!] lines")
     return 0 if ok else 1
+
+
+def cmd_ping_model(args: argparse.Namespace) -> int:
+    """Prove the configured free/open model answers (one real call, recorded in a scratch ledger)."""
+    import tempfile
+
+    from factory.gateway import GatewayError, ModelGateway
+    from factory.ledger import LedgerWriter, issue_orchestrator_authority
+
+    try:
+        config = GatewayConfig.from_env()
+    except GatewayError as exc:
+        print(f"!! {exc}")
+        return 1
+    role = args.role
+    with tempfile.TemporaryDirectory(prefix="factory-ping-") as tmp:
+        writer = LedgerWriter(Path(tmp) / "ledger.jsonl", run_id="ping", evidence_root=Path(tmp) / "evidence",
+                              authority=issue_orchestrator_authority())
+        try:
+            result = ModelGateway(config, writer).chat(role, [
+                {"role": "system", "content": "Reply with exactly one JSON object and nothing else."},
+                {"role": "user", "content": 'Reply with {"action": "read", "path": "README.md"}'}])
+        except GatewayError as exc:
+            print(f"!! model call failed: {exc}")
+            return 1
+        finally:
+            writer.close()
+    usage = result.usage
+    print(f"ok  provider {config.provider}, model {result.model} (reported: {result.reported_model or 'not reported'})")
+    print(f"    {result.latency_ms:.0f} ms, tokens in/out {usage['tokens_in']}/{usage['tokens_out']}")
+    print(f"    reply: {result.content.strip()[:200]}")
+    return 0
+
+
+def cmd_report_test(args: argparse.Namespace) -> int:
+    """Prove Factory Floor reporting: stages + heartbeat (and done only with --with-done)."""
+    import tempfile
+
+    from factory.reporter import STAGES, FactoryFloorReporter
+
+    snapshot = {"stage": STAGES[0], "status": "working", "now": "Reporting test before the reveal"}
+    with tempfile.TemporaryDirectory(prefix="factory-report-") as tmp:
+        reporter = FactoryFloorReporter.from_env(lambda: dict(snapshot), Path(tmp))
+        if not reporter.enabled:
+            print("!! set FACTORY_FLOOR_URL and FACTORY_FLOOR_TOKEN first")
+            return 1
+        results = [("pipeline", reporter.send({"type": "pipeline", "stages": STAGES, **snapshot})),
+                   ("heartbeat", reporter.heartbeat())]
+        if args.with_done:
+            results.append(("done", reporter.done("Reporting test before the reveal", attempts=1)))
+        log = (Path(tmp) / "reporter-log.txt").read_text()
+    for name, ok in results:
+        print(f"{'ok' if ok else '!!'}  {name}")
+    print(log.strip())
+    return 0 if all(ok for _, ok in results) else 1
 
 
 def _settings(args: argparse.Namespace) -> RunSettings:
@@ -120,8 +177,14 @@ def main() -> int:
     resume.add_argument("--repo-link")
     status = sub.add_parser("status", help="show where a job is")
     status.add_argument("--workdir", required=True)
+    ping = sub.add_parser("ping-model", help="one real call to the configured model")
+    ping.add_argument("--role", default="builder", choices=["manager", "builder", "tester", "reviewer"])
+    report = sub.add_parser("report-test", help="send stages and a heartbeat to Factory Floor")
+    report.add_argument("--with-done", action="store_true",
+                        help="also send done (careful: a real done sets your finish time)")
     args = parser.parse_args()
-    return {"check": cmd_check, "run": cmd_run, "resume": cmd_resume, "status": cmd_status}[args.command](args)
+    return {"check": cmd_check, "run": cmd_run, "resume": cmd_resume, "status": cmd_status,
+            "ping-model": cmd_ping_model, "report-test": cmd_report_test}[args.command](args)
 
 
 if __name__ == "__main__":
