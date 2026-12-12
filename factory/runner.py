@@ -70,8 +70,17 @@ def github_token() -> Optional[str]:
     """GITHUB_TOKEN, or the token of the logged-in GitHub CLI. Never printed or stored."""
     if os.environ.get("GITHUB_TOKEN"):
         return os.environ["GITHUB_TOKEN"]
+    from factory.stack import find_executable
+
+    gh = find_executable("gh")
+    if not gh:
+        return None
+    env = dict(os.environ)
+    local_config = Path.home() / ".local" / "gh-config"  # used when ~/.config is not writable
+    if "GH_CONFIG_DIR" not in env and local_config.is_dir():
+        env["GH_CONFIG_DIR"] = str(local_config)
     try:
-        out = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, check=False, timeout=10)
+        out = subprocess.run([gh, "auth", "token"], capture_output=True, text=True, check=False, timeout=10, env=env)
         return out.stdout.strip() or None
     except (OSError, subprocess.TimeoutExpired):
         return None
