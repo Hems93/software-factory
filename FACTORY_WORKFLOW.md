@@ -1,9 +1,17 @@
 # Factory Workflow
 
-**Version:** 1.1 · **Governed by:** [FACTORY_CONSTITUTION.md](FACTORY_CONSTITUTION.md) v1.2 (references written `C§n`)
+**Version:** 1.2 · **Governed by:** [FACTORY_CONSTITUTION.md](FACTORY_CONSTITUTION.md) v1.3 (references written `C§n`)
 **Purpose:** the operating specification the orchestrator and the four roles follow, from policy freeze through challenge intake to delivery.
 
 If this document conflicts with the constitution, the constitution wins and the conflict is recorded as a Decision Record. This workflow may be **stricter** than the constitution; it may never be looser.
+
+> **Implementation notes (v1.2): how this specification maps to the code in `factory/`**
+> - **Workspace:** the run workspace is `factory-logs/` inside the challenge repository, as the official rules require (C§1.4). Read every `.factory/` path below as `factory-logs/`.
+> - **Run states:** `RECEIVED, ANALYSING, PLANNING, TEST_PLANNING, BUILDING, VERIFYING, REVIEWING, READY_TO_DELIVER, RECOVERING, DELIVERED, BLOCKED`. Gates G1–G7 are evaluated inside the phase they guard instead of being separate states.
+> - **Task states:** `PENDING, READY, ASSIGNED, IN_PROGRESS, COMPLETED, FAILED, BLOCKED`. Mapping and divergences (no `SUSPENDED`; no `DESCOPED`; escalations end `BLOCKED` with `requires_human` when a question can't be answered) are in `docs/ORCHESTRATOR.md`.
+> - **Escalation channel:** the terminal running the factory. Without an answer, the factory decides on purpose and records it.
+> - **Not yet implemented:** the frozen policy lock (§0.3), per-role git worktrees, negative-control runs (§2 Stage 5–6), the full FC-1..FC-17 classification table and the full rubric bank (§12). The code implements a subset: model refusals, invalid output, hand-off rejection, gate failures, retry and recovery limits, and two rubrics (G2, G6). These are recorded as known gaps, not claimed.
+> - **Driver:** `factory/runner.py` runs the stages; `python3 -m factory run | resume | status | check` operates it (see `INSTRUCTION.md`).
 
 ---
 
@@ -1197,6 +1205,7 @@ Each item cites its constitution source. "Quote" means an exact quote from the n
 
 ## Revision history
 
+- **v1.2** — Aligned with constitution v1.3 and the official rules. Added implementation notes mapping this specification to the code, and recorded the parts not yet implemented as known gaps.
 - **v1.1** — Applied audit corrections C1–C14, aligned with constitution v1.2:
   - the orchestrator is the sole writer of the ledger and evidence store, and executes all role actions;
   - pre-reveal policy freeze, with model gateway enforcement;

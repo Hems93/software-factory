@@ -1,6 +1,6 @@
 # Factory Constitution
 
-**Status:** Ratified v1.2 · **Applies to:** every role, every run, every artifact the factory produces.
+**Status:** Ratified v1.3 · **Applies to:** every role, every run, every artifact the factory produces.
 **Companion:** [FACTORY_WORKFLOW.md](FACTORY_WORKFLOW.md) implements this constitution. Section references written `W§n` point to the workflow.
 
 **Precedence (highest first):**
@@ -58,7 +58,7 @@ A factory whose output can be trusted *without trusting the factory*: every clai
 *Interpretation notes (recorded so they can be challenged):*
 - OR1 governs the factory's own runtime. Tools used by humans to author this constitution, the workflow and the frozen policy before reveal are outside its scope.
 - OR2 is read strictly: it covers tests, build scripts, configuration and the frozen policy as well as application code, because a manual edit to any of them changes the delivered result.
-- After reveal, the factory relies on human action only to start the run and to answer escalations with non-code input (§10.4). Whether official rules permit even these, and whether a human may restart a crashed orchestrator, is **unconfirmed**. Until confirmed from an official source, the factory is designed to need neither, and the orchestrator resumes from its persisted state on its own.
+- After reveal, people may **watch, restart the factory and answer its questions**, and nothing else (confirmed by the official rules, §1.4). The factory resumes from its persisted state after a restart, and its questions reach a person in the terminal running it, never through edits to files.
 
 ### 1.2 What "delivered" means
 
@@ -100,6 +100,31 @@ Rules:
 - Freezing computes a hash of every policy file into a lock file, committed before reveal. The `reveal` event records the lock hash. [M]
 - The orchestrator re-verifies the hash at run start, before every model call and before every gate. A mismatch is a critical defect: the run goes straight to `BLOCKED`. [M]
 - No role can propose or apply a change to the policy during a run. Changes happen only between runs (§13).
+
+### 1.4 Official buildathon rules (precedence level 1)
+
+From the organisers' day briefing and reporting guide (paraphrased; the organisers' and client's names are deliberately not written in this repository).
+
+| Official rule | How the factory complies |
+|---------------|--------------------------|
+| **Day sequence.** Build the factory; at the reveal the factory gets the problem and a private repository; hands off; at the freeze, the last commit on `main` is the submission; judging uses hidden tests and reads the factory's trail. | The `run` command starts a job from the problem statement and repository URL. Each verified task is pushed to `main`, so `main` is always the latest verified state. |
+| **Runtime models.** After the reveal, only free sources or open-weight models; no Claude, no Opus. The factory must accept any OpenAI-compatible URL and key, so switching models is one line. | The model gateway is configured from environment variables. Claude and Opus are refused at configuration, at call time, and if the provider reports one (OR1). |
+| **Hands off.** People may watch, restart, and answer questions; never write code, edit files or commit. A human commit after the reveal disqualifies. | OR2. Only the factory commits, under its own git name. Questions go to the terminal. |
+| **The factory's own work.** It clones a private repo, reads the problem, picks up new stories arriving as GitHub issues, commits and pushes to `main`, installs and runs the app, runs tests, types and build, tests in a real browser, and has a second check before every push. | GitHub operations; the stack runner; Playwright; Builder work is verified independently by the Tester before every push. |
+| **Judgement.** When the spec is unclear, the factory asks or decides on purpose, and writes it down. | §10.2 assumptions and decisions; `escalate` asks a person in the terminal; every answer or autonomous choice is recorded. |
+| **Trail.** Agent logs and prompts go in `factory-logs/` in the repo. "No trail, no proof." | The run workspace *is* `factory-logs/`: the ledger, every prompt and response, and the readable agent log, all committed with the work. |
+| **Main at the freeze must work from a fresh clone** (install, reset database, test, build), and every pre-existing test must still pass. | The baseline is recorded at intake. Gate G6 requires green tests, types and build; G7 runs a fresh-clone check. |
+| **Report and finish.** Stages at the start, a heartbeat every minute, and a compulsory `done`; honest human-intervention counts. | The Factory Floor reporter, on its own timer. `done` is sent only when the run has really ended, with an honest message. Interventions are counted from recorded `human_input` events. |
+| **Hand-ins.** Challenge repo: the feature, tests added, an updated README, `factory-logs/`, and `FACTORY.md` (how it works, how it tested itself, decisions, where it got stuck and what people did). Factory repo: public, open-source licence, `INSTRUCTION.md`; the organisers' and client's names nowhere, including history and git emails. | `FACTORY.md` is generated from the ledger at delivery. The factory repo is MIT-licensed with `INSTRUCTION.md`. Forbidden names are supplied at runtime (`FACTORY_FORBIDDEN_NAMES`) and blocked in identities and commits. |
+
+**Scoring (as published):**
+- 50 points: hidden feature tests;
+- 15 points: the factory (worked alone, tested itself, cost);
+- 15 points: new stories;
+- 10 points: quality;
+- 10 points: judgement.
+
+**Penalties:** −10 if a pre-existing test fails at the freeze; disqualification for a human commit after the reveal.
 
 ---
 
@@ -554,6 +579,7 @@ The workflow's gates (W§6) map onto these: Gate 1 = W-G1 + W-G2; Gate 2 = W-G3 
 
 ## Revision history
 
+- **v1.3** — Added the official buildathon rules as precedence level 1 (§1.4) and settled the open interpretation: restarts and answering questions are allowed. The run's trail lives in `factory-logs/` inside the challenge repo. The implementation's state names and divergences are documented in `docs/ORCHESTRATOR.md` and in the workflow's implementation notes.
 - **v1.2** — Applied audit corrections C1–C14:
   - The orchestrator is the sole writer of the hash-chained ledger and evidence store.
   - Frozen pre-reveal policy covering models, limits, briefs, rubrics and schemas.
