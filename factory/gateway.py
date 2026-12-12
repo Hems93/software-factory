@@ -223,7 +223,7 @@ class ModelGateway:
         if self.config.max_tokens:
             body["max_tokens"] = self.config.max_tokens
         data = json.dumps(body).encode("utf-8")
-        headers = {"Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json", "User-Agent": "hems-software-factory/1.0 (+https://github.com/Hems93/software-factory)"}
         if self.config.api_key:
             headers["Authorization"] = f"Bearer {self.config.api_key}"
         url = self.config.base_url.rstrip("/") + "/chat/completions"

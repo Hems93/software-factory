@@ -43,7 +43,7 @@ class Fake:
 
 def cli(*args, env):
     base = {k: v for k, v in os.environ.items() if not k.startswith("FACTORY_")}
-    base.update(env, PYTHONDONTWRITEBYTECODE="1")
+    base.update(env, PYTHONDONTWRITEBYTECODE="1", FACTORY_SETTINGS_FILE="/nonexistent/factory-env")
     return subprocess.run([sys.executable, "-m", "factory", *args], cwd=REPO, env=base, capture_output=True,
                           text=True, timeout=60)
 

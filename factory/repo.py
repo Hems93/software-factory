@@ -171,7 +171,8 @@ class ChallengeRepo:
     def new_issues(self) -> List[Dict[str, Any]]:
         """Open issues not seen before (pull requests excluded). Recorded as evidence."""
         owner, name = parse_github_remote(self.remote_url())
-        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+                   "User-Agent": "hems-software-factory/1.0 (+https://github.com/Hems93/software-factory)"}
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
         url = f"{self.api_url}/repos/{owner}/{name}/issues?state=open&per_page=100&sort=created&direction=asc"

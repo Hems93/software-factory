@@ -18,6 +18,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Optional
 
 from factory.gateway import GatewayConfig, GatewayError, usage_from_ledger
 from factory.ledger import verify_ledger
@@ -179,7 +180,29 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def load_private_settings(path: Optional[Path] = None) -> int:
+    """Load KEY=VALUE lines from a private file outside the repo; real environment variables win.
+
+    Default ~/.factory-env; FACTORY_SETTINGS_FILE overrides the location (tests point it at nothing).
+    """
+    path = path or Path(os.environ.get("FACTORY_SETTINGS_FILE", str(Path.home() / ".factory-env")))
+    if not path.is_file():
+        return 0
+    loaded = 0
+    for line in path.read_text("utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.split(" #", 1)[0].strip()
+        if key.startswith("FACTORY_") and value and key not in os.environ:
+            os.environ[key] = value
+            loaded += 1
+    return loaded
+
+
 def main() -> int:
+    load_private_settings()
     parser = argparse.ArgumentParser(prog="python3 -m factory", description="Autonomous software factory")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("check", help="check this machine and settings before the reveal")

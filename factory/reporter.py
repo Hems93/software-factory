@@ -155,7 +155,8 @@ class FactoryFloorReporter:
                     return False
                 self._sent.append(now)
             status, reply = self._transport(self.url, {"Authorization": f"Bearer {self._token}",
-                                                       "Content-Type": "application/json"}, body, self._timeout)
+                                                       "Content-Type": "application/json",
+                                                       "User-Agent": "hems-software-factory/1.0 (+https://github.com/Hems93/software-factory)"}, body, self._timeout)
             if status == 202:
                 self._last_key = (event.get("stage", ""), event.get("status", ""))
             self._log(f"{event.get('type')} -> {status} {reply[:300].decode('utf-8', 'replace')}")
