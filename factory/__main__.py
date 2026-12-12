@@ -4,6 +4,7 @@
   python3 -m factory run --repo URL --problem FILE --workdir DIR
   python3 -m factory resume --workdir DIR       # after a restart: continues where it stopped
   python3 -m factory status --workdir DIR       # follow the job: stage, tasks, gates, usage
+  python3 -m factory app                        # Hems Factory app: http://127.0.0.1:8770
   python3 -m factory dashboard --workdir DIR    # live dashboard: http://127.0.0.1:8765
   python3 -m factory ping-model                 # prove the free/open model answers
   python3 -m factory report-test                # prove big-screen reporting (stages + heartbeat)
@@ -62,6 +63,13 @@ def cmd_check(_: argparse.Namespace) -> int:
     line(bool(os.environ.get("FACTORY_FORBIDDEN_NAMES")), "forbidden names configured (organiser, client)")
     print("\nREADY" if ok else "\nNOT READY: fix the [!!] lines")
     return 0 if ok else 1
+
+
+def cmd_app(args: argparse.Namespace) -> int:
+    from factory.app import serve as serve_app
+
+    serve_app(Path(args.jobs_root), port=args.port)
+    return 0
 
 
 def cmd_dashboard(args: argparse.Namespace) -> int:
@@ -185,6 +193,9 @@ def main() -> int:
     resume.add_argument("--repo-link")
     status = sub.add_parser("status", help="show where a job is")
     status.add_argument("--workdir", required=True)
+    app = sub.add_parser("app", help="Hems Factory app: readiness, start jobs, watch agents, answer questions")
+    app.add_argument("--jobs-root", default=str(Path.home() / "factory-jobs"))
+    app.add_argument("--port", type=int, default=8770)
     dash = sub.add_parser("dashboard", help="live local dashboard of a job (read-only)")
     dash.add_argument("--workdir", required=True)
     dash.add_argument("--port", type=int, default=8765)
@@ -195,7 +206,7 @@ def main() -> int:
                         help="also send done (careful: a real done sets your finish time)")
     args = parser.parse_args()
     return {"check": cmd_check, "run": cmd_run, "resume": cmd_resume, "status": cmd_status,
-            "dashboard": cmd_dashboard, "ping-model": cmd_ping_model,
+            "dashboard": cmd_dashboard, "app": cmd_app, "ping-model": cmd_ping_model,
             "report-test": cmd_report_test}[args.command](args)
 
 

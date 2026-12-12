@@ -98,7 +98,7 @@ class FactoryRun:
         self.gateway = orchestrator.model_gateway(config, **(gateway_kwargs or {}))
         self.repo = ChallengeRepo(orchestrator, token=token, http=repo_http)
         self.stack = StackRunner(orchestrator)
-        self.human = human or HumanChannel()
+        self.human = human or HumanChannel(question_dir=self.root.parent)  # app shows questions from here
         self.paths = PathPolicy(source=settings.source_globs, tests=settings.test_globs)
         self.now = "starting"
         self.reporter = reporter or FactoryFloorReporter.from_env(self._snapshot, self.root / LOGS)

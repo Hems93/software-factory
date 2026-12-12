@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional
 
@@ -32,8 +34,44 @@ class HumanChannel:
     factory decides on purpose instead and records that it did.
     """
 
-    def __init__(self, ask: Optional[Callable[[str], Optional[str]]] = None) -> None:
-        self._ask = ask or self._terminal
+    def __init__(self, ask: Optional[Callable[[str], Optional[str]]] = None, *,
+                 question_dir: Optional[Path] = None, wait_s: Optional[float] = None) -> None:
+        self._ask = ask or self._default
+        self.question_dir = Path(question_dir) if question_dir else None
+        self.wait_s = wait_s if wait_s is not None else float(os.environ.get("FACTORY_QUESTION_WAIT_S", "600"))
+
+    def _default(self, question: str) -> Optional[str]:
+        if sys.stdin and sys.stdin.isatty():
+            return self._terminal(question)
+        if self.question_dir is not None:
+            return self._via_app(question)
+        return None
+
+    def _via_app(self, question: str) -> Optional[str]:
+        """Started from the app: the question is shown there (file outside the challenge repo)."""
+        qfile, afile = self.question_dir / "question.json", self.question_dir / "answer.json"
+        qid = f"Q-{int(time.time() * 1000)}"
+        if afile.exists():
+            afile.unlink()
+        qfile.write_text(json.dumps({"id": qid, "question": question, "asked_at": time.time(),
+                                     "wait_s": self.wait_s}), encoding="utf-8")
+        deadline = time.monotonic() + self.wait_s
+        try:
+            while time.monotonic() < deadline:
+                if afile.exists():
+                    try:
+                        data = json.loads(afile.read_text("utf-8"))
+                    except ValueError:
+                        data = {}
+                    if data.get("id") == qid:
+                        answer = str(data.get("answer", "")).strip()
+                        return answer or None
+                time.sleep(1.0)
+            return None
+        finally:
+            for path in (qfile, afile):
+                if path.exists():
+                    path.unlink()
 
     @staticmethod
     def _terminal(question: str) -> Optional[str]:

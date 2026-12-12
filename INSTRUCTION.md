@@ -38,6 +38,19 @@ python3 -m factory report-test    # stages + heartbeat to the big screen (add --
 ```
 
 ## 4. Start a job
+
+**Easiest: the Hems Factory app.** Run it, then open http://127.0.0.1:8770:
+```bash
+python3 -m factory app
+```
+- **Overview:** readiness, with each fix to do.
+- **Start a job:** paste the repo URL and the problem statement.
+- **Jobs:** every job and its state.
+- **Job view:** live agents, tasks, gates, tests and usage. Questions from the factory appear here with an answer box.
+
+It runs on your computer only. The model and big-screen settings must be exported in the same terminal before you run `python3 -m factory app`.
+
+**Or from the command line:**
 ```bash
 python3 -m factory run --repo https://github.com/<owner>/<repo>.git --problem problem.md --workdir ~/jobs/job-1
 ```

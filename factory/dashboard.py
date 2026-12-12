@@ -156,14 +156,14 @@ PAGE = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Factory dashboard</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--muted:#667085;--line:#e4e7ec;--accent:#3b6cf6;
---ok:#12a150;--warn:#d98e04;--bad:#d92d20;--idle:#98a2b3}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1217;--card:#171b22;--ink:#e6e8eb;--muted:#98a2b3;--line:#262c36;
---accent:#6d93ff;--ok:#33c172;--warn:#f0b429;--bad:#f97066;--idle:#5b6573}}
+:root{--bg:#eef3fb;--card:#fff;--ink:#1f2a44;--muted:#6b7a99;--line:#e3e9f4;--accent:#3f6fe8;
+--ok:#12a150;--warn:#d98e04;--bad:#e5484d;--idle:#a9bde0}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1226;--card:#161e3f;--ink:#e8ecf8;--muted:#9aa6c7;--line:#26305a;
+--accent:#6d93ff;--ok:#33c172;--warn:#f0b429;--bad:#f97066;--idle:#4a5a8a}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
 main{max-width:1280px;margin:0 auto;padding:16px}h1{font-size:18px;margin:0}h2{font-size:13px;text-transform:uppercase;
 letter-spacing:.06em;color:var(--muted);margin:0 0 10px}.card{background:var(--card);border:1px solid var(--line);
-border-radius:12px;padding:14px}.grid{display:grid;gap:12px}.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;
+border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(31,42,68,.04),0 8px 24px rgba(31,42,68,.06)}.grid{display:grid;gap:12px}.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;
 justify-content:space-between;margin-bottom:12px}.badge{display:inline-block;padding:2px 10px;border-radius:999px;
 font-weight:600;font-size:12px;color:#fff;background:var(--idle)}.muted{color:var(--muted)}
 .pipe{display:flex;flex-wrap:wrap;gap:6px}.step{flex:1 1 110px;padding:8px;border-radius:8px;border:1px solid var(--line);
@@ -198,7 +198,7 @@ td,th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}.feed{
 const COLOR={DELIVERED:'var(--ok)',BLOCKED:'var(--bad)',RECOVERING:'var(--warn)'};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=s=>s==null?'':`${Math.floor(s/3600)}h ${Math.floor(s%3600/60)}m ${s%60}s`;
-async function tick(){let d;try{d=await (await fetch('/api/status',{cache:'no-store'})).json()}catch(e){
+async function tick(){let d;try{d=await (await fetch('api/status',{cache:'no-store'})).json()}catch(e){
 document.getElementById('now').textContent='dashboard cannot reach the factory files';return}
 if(!d.ok){document.getElementById('now').textContent=d.error;return}
 document.getElementById('title').textContent='Factory · '+d.run_id;
