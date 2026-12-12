@@ -519,8 +519,13 @@ class Orchestrator:
         *,
         task_id: Optional[str] = None,
         timeout: Optional[float] = None,
+        env: Optional[Mapping[str, str]] = None,
+        cwd: Optional[Union[str, Path]] = None,
     ) -> Dict[str, Any]:
-        """Execute a command on a role's behalf and record the real result."""
+        """Execute a command on a role's behalf and record the real result.
+
+        ``env`` reaches the process only; it is never written to the ledger.
+        """
         if role != "orchestrator":
             task = self._task_in(self._state, task_id or "")
             if task["status"] != "IN_PROGRESS":
@@ -529,8 +534,21 @@ class Orchestrator:
             if role != expected:
                 raise TransitionError(f"{role} may not execute for {task_id} now; {expected} may")
         event = self._writer.capture_command(
-            argv, actor=role, task_id=task_id, cwd=self._state["project_root"], timeout=timeout
+            argv, actor=role, task_id=task_id, cwd=cwd or self._state["project_root"], timeout=timeout, env=env
         )
+        self._index_event(event)
+        return event
+
+    # Events that change state only ever come from the orchestrator's own methods.
+    _STATE_EVENTS = frozenset({"reveal", "state_transition", "handoff", "handoff_rejected", "gate",
+                               "delivery", "decision"})
+
+    def record(self, event_type: str, *, actor: str, payload: Mapping[str, Any],
+               task_id: Optional[str] = None, evidence: Sequence[Path] = ()) -> Dict[str, Any]:
+        """Record a non-state fact the orchestrator observed (commit, push, test run, human input)."""
+        if event_type in self._STATE_EVENTS:
+            raise OrchestratorError(f"{event_type} events are recorded only by orchestrator transitions")
+        event = self._writer.append(event_type, actor=actor, payload=payload, task_id=task_id, evidence=evidence)
         self._index_event(event)
         return event
 
