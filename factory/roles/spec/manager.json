@@ -1,0 +1,14 @@
+{
+  "contract": "role_contract/1",
+  "role": "manager",
+  "brief": "briefs/manager.md",
+  "purpose": "Owns the problem and the flow (C§3).",
+  "allowed_actions": ["read", "write", "plan", "decision", "handoff", "escalate"],
+  "handoff_types": {"assignment": ["work_submitted", "work_failed"], "verification": []},
+  "input_kinds": ["challenge", "intake_report", "problem_brief", "plan", "plan_section", "acceptance_criteria", "contract", "standards", "decision", "human_impact", "test_plan", "defect_report", "handoff_summary", "gate_verdict", "evidence_index"],
+  "read": {"deny": ["tests"]},
+  "write": ["manager_docs"],
+  "append": ["records"],
+  "run": "none",
+  "max_brief_words": 450
+}

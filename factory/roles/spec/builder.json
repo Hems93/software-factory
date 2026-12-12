@@ -1,0 +1,14 @@
+{
+  "contract": "role_contract/1",
+  "role": "builder",
+  "brief": "briefs/builder.md",
+  "purpose": "Owns the solution; implements assigned tasks only (C§3).",
+  "allowed_actions": ["read", "write", "run", "handoff"],
+  "handoff_types": {"assignment": ["work_submitted", "work_failed"], "verification": []},
+  "input_kinds": ["problem_brief", "plan_section", "acceptance_criteria", "contract", "standards", "decision", "defect_report", "source_code", "intake_report"],
+  "read": {"deny": ["tests", "test_plan", "factory_records"]},
+  "write": ["source"],
+  "append": ["records"],
+  "run": "allowlisted",
+  "max_brief_words": 450
+}

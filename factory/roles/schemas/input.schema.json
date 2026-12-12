@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "role_input/1",
+  "title": "Role context package (built by the orchestrator, W§11)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "role", "run_id", "stage", "brief", "brief_sha256", "task", "assignment", "gate", "inputs", "allowed_actions", "output_contract", "limits"],
+  "properties": {
+    "contract": {"const": "role_input/1"},
+    "role": {"enum": ["manager", "builder", "tester", "reviewer"]},
+    "run_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "stage": {"enum": ["RECEIVED", "ANALYSING", "PLANNING", "TEST_PLANNING", "BUILDING", "VERIFYING", "REVIEWING", "READY_TO_DELIVER"]},
+    "brief": {"type": "string", "minLength": 1},
+    "brief_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "task": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["id", "title", "phase", "acceptance_criteria", "depends_on", "write_paths"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^T-[0-9]+$"},
+        "title": {"type": "string", "minLength": 1},
+        "phase": {"type": "string", "minLength": 1},
+        "acceptance_criteria": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/criterion"}},
+        "depends_on": {"type": "array", "items": {"type": "string"}},
+        "write_paths": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "assignment": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "properties": {
+        "kind": {"enum": ["assignment", "verification"]},
+        "id": {"type": "string", "minLength": 1}
+      }
+    },
+    "gate": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["id", "rubric", "recorded_commands"],
+      "properties": {
+        "id": {"enum": ["G1", "G2", "G3", "G4", "G5", "G6", "G7"]},
+        "rubric": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/rubric_item"}},
+        "recorded_commands": {"type": "array", "items": {"$ref": "#/$defs/recorded_command"}}
+      }
+    },
+    "inputs": {"type": "array", "items": {"$ref": "#/$defs/input"}},
+    "allowed_actions": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["read", "write", "run", "handoff", "rubric_answers", "plan", "decision", "escalate"]}},
+    "output_contract": {"const": "role_output/1"},
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_turns"],
+      "properties": {"max_turns": {"type": "integer", "minimum": 1}}
+    }
+  },
+  "$defs": {
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text"],
+      "properties": {"id": {"type": "string", "minLength": 1}, "text": {"type": "string", "minLength": 1}}
+    },
+    "rubric_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "question", "pass_when"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "question": {"type": "string", "minLength": 1},
+        "pass_when": {"type": "string", "minLength": 1}
+      }
+    },
+    "recorded_command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seq", "argv"],
+      "properties": {
+        "seq": {"type": "integer", "minimum": 1},
+        "argv": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "path", "ref", "content"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["challenge", "intake_report", "problem_brief", "plan", "plan_section", "acceptance_criteria", "contract", "standards", "decision", "human_impact", "test_plan", "test_code", "source_code", "baseline_source", "defect_report", "integration_results", "handoff_summary", "gate_verdict", "rubric", "mechanical_results", "evidence_index", "artifact"]},
+        "path": {"type": ["string", "null"]},
+        "ref": {"enum": ["head", "baseline", null]},
+        "content": {"type": "string"}
+      }
+    }
+  }
+}

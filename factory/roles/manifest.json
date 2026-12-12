@@ -1,0 +1,15 @@
+{
+  "contract": "role_manifest/1",
+  "files": {
+    "briefs/builder.md": "f7e87201f6248e2e341ad3f293fea78b92a187bd8854acaf2dead5d8bef8c81f",
+    "briefs/manager.md": "8bf75b9fd1f8b0c7a05a4d1f7a5dbdc36dacbeda86522557c27cc314aeebf497",
+    "briefs/reviewer.md": "918bc63c6a92691189e9816adc121045450f48c254376820022470ef433f1f3f",
+    "briefs/tester.md": "fceeceaaf209a2fdb08913a5f2660e5d9d702fcf4c98c74ec0cee8222124d8d5",
+    "schemas/input.schema.json": "c29fb31124d665f1633580ca22c1ee70d15161a0a5bcfe49e89fa53d02ed96da",
+    "schemas/output.schema.json": "483057bdedc5121f7eb43bfaae0dbf2c2c406fff78f96d1e58ce2f503d86d28c",
+    "spec/builder.json": "4bb6389b710a207ffccf8eb198963c4281d56fbe24e7672e0fd043d5643db003",
+    "spec/manager.json": "e60824a86352372e2d8a0318f8d5378c5edeb6c8579174ec95e8b96250c43b81",
+    "spec/reviewer.json": "05a519c41047f3daea2267df75803d612df2f7f38136d6d0dc11a0a55fd4b36a",
+    "spec/tester.json": "53cb9db769ac6435adbb11efe226b7b3b654e150e5cabd4fa1c02407640f5333"
+  }
+}

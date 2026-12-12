@@ -1,0 +1,14 @@
+{
+  "contract": "role_contract/1",
+  "role": "reviewer",
+  "brief": "briefs/reviewer.md",
+  "purpose": "Owns the integrity of the whole; fresh context, read-only (C§3).",
+  "allowed_actions": ["read", "run", "rubric_answers"],
+  "handoff_types": {"assignment": [], "verification": []},
+  "input_kinds": ["rubric", "mechanical_results", "artifact", "evidence_index", "challenge", "problem_brief", "plan", "plan_section", "acceptance_criteria", "contract", "test_plan", "test_code", "source_code", "human_impact", "standards", "decision"],
+  "read": {"deny": []},
+  "write": [],
+  "append": [],
+  "run": "recorded_only",
+  "max_brief_words": 450
+}

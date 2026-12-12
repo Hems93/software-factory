@@ -1,0 +1,14 @@
+{
+  "contract": "role_contract/1",
+  "role": "tester",
+  "brief": "briefs/tester.md",
+  "purpose": "Owns the truth about behaviour; tests independently of the implementation (C§3, OR4).",
+  "allowed_actions": ["read", "write", "run", "handoff"],
+  "handoff_types": {"assignment": ["work_submitted", "work_failed"], "verification": ["verified", "defect"]},
+  "input_kinds": ["challenge", "intake_report", "problem_brief", "plan_section", "acceptance_criteria", "contract", "human_impact", "test_plan", "test_code", "baseline_source", "integration_results", "decision"],
+  "read": {"deny": ["source_head", "factory_records"]},
+  "write": ["tests", "test_plan"],
+  "append": ["records"],
+  "run": "allowlisted",
+  "max_brief_words": 450
+}

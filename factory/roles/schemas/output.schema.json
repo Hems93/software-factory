@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "role_output/1",
+  "title": "One role action per turn (W§0.1). The orchestrator fills handoff_id, from, commit and model call IDs.",
+  "type": "object",
+  "required": ["action"],
+  "discriminator": {
+    "propertyName": "action",
+    "mapping": {
+      "read": "#/$defs/read",
+      "write": "#/$defs/write",
+      "run": "#/$defs/run",
+      "handoff": "#/$defs/handoff",
+      "rubric_answers": "#/$defs/rubric_answers",
+      "plan": "#/$defs/plan",
+      "decision": "#/$defs/decision",
+      "escalate": "#/$defs/escalate"
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "maxLength": 4000},
+    "path": {"type": "string", "minLength": 1, "maxLength": 500},
+    "id_list": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "read": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "path"],
+      "properties": {
+        "action": {"const": "read"},
+        "path": {"$ref": "#/$defs/path"},
+        "ref": {"enum": ["head", "baseline"]}
+      }
+    },
+    "write": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "path", "mode", "content"],
+      "properties": {
+        "action": {"const": "write"},
+        "path": {"$ref": "#/$defs/path"},
+        "mode": {"enum": ["overwrite", "append"]},
+        "content": {"type": "string", "maxLength": 200000}
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "argv"],
+      "properties": {
+        "action": {"const": "run"},
+        "argv": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"type": "string", "maxLength": 4000}},
+        "timeout_s": {"type": "integer", "minimum": 1, "maximum": 3600}
+      }
+    },
+    "criterion_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "status", "evidence"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "status": {"const": "met"},
+        "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/path"}}
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["statement", "source"],
+      "properties": {"statement": {"$ref": "#/$defs/text"}, "source": {"$ref": "#/$defs/path"}}
+    },
+    "handoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "type", "evidence"],
+      "properties": {
+        "action": {"const": "handoff"},
+        "type": {"enum": ["work_submitted", "work_failed", "verified", "defect"]},
+        "assignment_id": {"type": "string", "minLength": 1},
+        "verification_id": {"type": "string", "minLength": 1},
+        "summary": {"$ref": "#/$defs/text"},
+        "reason": {"$ref": "#/$defs/text"},
+        "acceptance_criteria": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/criterion_result"}},
+        "evidence": {"type": "array", "items": {"$ref": "#/$defs/path"}},
+        "exploration_notes": {"$ref": "#/$defs/text"},
+        "facts": {"type": "array", "items": {"$ref": "#/$defs/fact"}},
+        "assumptions": {"$ref": "#/$defs/id_list"},
+        "unknowns": {"$ref": "#/$defs/id_list"},
+        "risks": {"$ref": "#/$defs/id_list"},
+        "human_impact_notes": {"type": "string", "maxLength": 4000}
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "quote"],
+      "properties": {"path": {"$ref": "#/$defs/path"}, "quote": {"type": "string", "minLength": 1, "maxLength": 2000}}
+    },
+    "rubric_answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "answer", "citations", "reason"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "answer": {"enum": ["yes", "no", "cannot_determine"]},
+        "citations": {"type": "array", "items": {"$ref": "#/$defs/citation"}},
+        "reason": {"type": "string", "maxLength": 400}
+      }
+    },
+    "rubric_answers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "gate", "verdict", "answers"],
+      "properties": {
+        "action": {"const": "rubric_answers"},
+        "gate": {"enum": ["G1", "G2", "G3", "G4", "G5", "G6", "G7"]},
+        "verdict": {"enum": ["PASS", "FAIL"]},
+        "answers": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/rubric_answer"}}
+      }
+    },
+    "task_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "owner", "phase", "depends_on", "acceptance_criteria"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^T-[0-9]+$"},
+        "title": {"$ref": "#/$defs/text"},
+        "owner": {"enum": ["manager", "builder", "tester", "reviewer"]},
+        "verifier": {"enum": ["manager", "builder", "tester", "reviewer"]},
+        "phase": {"enum": ["RECEIVED", "ANALYSING", "PLANNING", "TEST_PLANNING", "BUILDING", "VERIFYING", "REVIEWING", "READY_TO_DELIVER"]},
+        "depends_on": {"$ref": "#/$defs/id_list"},
+        "acceptance_criteria": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "text"],
+            "properties": {"id": {"type": "string", "minLength": 1}, "text": {"$ref": "#/$defs/text"}}
+          }
+        },
+        "required_gates": {"type": "array", "uniqueItems": true, "items": {"enum": ["G1", "G2", "G3", "G4", "G5", "G6", "G7"]}},
+        "write_paths": {"type": "array", "items": {"$ref": "#/$defs/path"}}
+      }
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "tasks"],
+      "properties": {
+        "action": {"const": "plan"},
+        "tasks": {"type": "array", "minItems": 1, "maxItems": 200, "items": {"$ref": "#/$defs/task_spec"}}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "decision_id", "summary"],
+      "properties": {
+        "action": {"const": "decision"},
+        "decision_id": {"type": "string", "pattern": "^DR-[0-9]+$"},
+        "summary": {"$ref": "#/$defs/text"}
+      }
+    },
+    "escalate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "category", "blocker", "evidence", "options", "recommendation"],
+      "properties": {
+        "action": {"const": "escalate"},
+        "category": {"enum": ["critical_blocker", "unsafe_to_decide"]},
+        "blocker": {"$ref": "#/$defs/text"},
+        "evidence": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/path"}},
+        "options": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/text"}},
+        "recommendation": {"$ref": "#/$defs/text"}
+      }
+    }
+  }
+}
