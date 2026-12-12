@@ -239,7 +239,7 @@ class FactoryRun:
         self._run_phase_tasks("VERIFYING", after_each=lambda tid: self._commit_and_push(f"{tid} verified"))
         if self.o.run_state != "VERIFYING":
             return
-        self.last_verify = self.stack.verify(steps=("db_reset", "test", "typecheck", "build", "e2e"))
+        self.last_verify = self.stack.verify(steps=("install", "db_up", "db_reset", "test", "typecheck", "build", "e2e"))
         self._commit_and_push("verification evidence")
         self._advance()
 
