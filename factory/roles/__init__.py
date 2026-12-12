@@ -35,6 +35,7 @@ PROTECTED_WRITE = (
     "factory-logs/ledger.jsonl", "factory-logs/state.json", "factory-logs/state.next.json",
     "factory-logs/evidence", "factory-logs/evidence/*", "factory-logs/handoffs/*", "factory-logs/reviews/*",
     "factory-logs/agent-log.txt", "factory-logs/reporter-log.txt", "factory-logs/issues-seen.json",
+    "factory-logs/now.txt",
 )
 # Substrings that may not appear in any command argument (guardrail; see docs/ROLES.md).
 PROTECTED_TOKENS = ("ledger.jsonl", "state.json", "state.next.json", "factory-logs/policy",

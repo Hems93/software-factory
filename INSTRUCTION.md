@@ -51,6 +51,12 @@ python3 -m factory status --workdir ~/jobs/job-1
 ```
 This shows the stage, gate results, every task with its owner and status, model usage, ledger integrity, and the last agent actions.
 
+For a live view in your browser, run this in a second terminal and open http://127.0.0.1:8765:
+```bash
+python3 -m factory dashboard --workdir ~/jobs/job-1
+```
+It shows the stages, what each agent (Manager, Builder, Tester, Reviewer) is doing right now, the task board, gates, tests, model usage, human interventions and a live activity feed. It's read-only and only reachable from your own computer.
+
 The stages, which are also shown on the big screen:
 
 | Stage | What happens | Gate |

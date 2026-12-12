@@ -219,6 +219,14 @@ class FactoryRun:
         self._advance()
 
     def _verifying(self) -> None:
+        # Official hand-in: "the README, updated". Done after building, so it describes the final feature.
+        if not any(t["title"].startswith("Update README.md") for t in self.o.snapshot()["tasks"].values()):
+            tid = self._next_task_id()
+            self._ensure_task(tid, "builder", "VERIFYING", "Update README.md for what was built", [
+                (f"AC-{tid[2:]}.1", "README.md explains the new feature(s) and any new stories: what they do, "
+                                    "how to use them, and any new setup, scripts or environment variables; "
+                                    "existing content is kept"),
+            ], write_paths=["README.md"], verifier="tester")
         self._run_phase_tasks("VERIFYING", after_each=lambda tid: self._commit_and_push(f"{tid} verified"))
         if self.o.run_state != "VERIFYING":
             return
@@ -273,13 +281,15 @@ class FactoryRun:
     # -- tasks --------------------------------------------------------------------------------
 
     def _ensure_task(self, tid: str, owner: str, phase: str, title: str, criteria: Sequence[Tuple[str, str]],
-                     write_paths: Optional[List[str]] = None) -> None:
+                     write_paths: Optional[List[str]] = None, verifier: Optional[str] = None) -> None:
         if tid in self.o.snapshot()["tasks"]:
             return
         task = {"id": tid, "title": title, "owner": owner, "phase": phase, "depends_on": [],
                 "acceptance_criteria": [{"id": i, "text": t} for i, t in criteria]}
         if write_paths:
             task["write_paths"] = write_paths
+        if verifier:
+            task["verifier"] = verifier
         self.o.add_tasks([task], actor="manager")
 
     def _run_phase_tasks(self, phase: str, after_each: Optional[Callable[[str], None]] = None) -> None:
@@ -537,6 +547,10 @@ class FactoryRun:
     def _say(self, text: str) -> None:
         self.now = text[:200]
         print(f"[factory] {text}", flush=True)
+        try:  # shown by the local dashboard (python3 -m factory dashboard)
+            (self.root / LOGS / "now.txt").write_text(self.now + "\n", encoding="utf-8")
+        except OSError:
+            pass
         self.reporter.notify()
 
     def _git(self, *args: str) -> str:

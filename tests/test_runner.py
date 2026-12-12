@@ -103,6 +103,10 @@ def scripted_policy(body):
     if role == "tester":  # verifying a builder task with its own run
         return {"action": "run", "argv": [PY, "-c", "print('Tests  1 passed (1)')"]} if turn == 0 \
             else handoff("verified")
+    if role == "builder" and title.startswith("Update README.md"):
+        return {"action": "write", "path": "README.md", "mode": "append",
+                "content": "\n## Appointments\nSave and export appointments.\n"} if turn == 0 \
+            else handoff("work_submitted", exploration_notes="read README.md")
     if role == "builder":
         name = "feature.txt" if task["id"] == "T-10" else "export.txt"
         return [{"action": "read", "path": "."},
@@ -180,7 +184,9 @@ class EndToEndTests(unittest.TestCase):
         state = run.o.snapshot()
         self.assertTrue(all(g["status"] == "PASS" for g in state["gates"].values()), state["gates"])
         self.assertEqual({tid for tid, t in state["tasks"].items() if t["status"] == "COMPLETED"},
-                         {"T-1", "T-2", "T-3", "T-10", "T-11", "T-12", "T-20"})
+                         {"T-1", "T-2", "T-3", "T-10", "T-11", "T-12", "T-20", "T-21"})
+        self.assertTrue(state["tasks"]["T-21"]["title"].startswith("Update README.md"))
+        self.assertEqual(state["tasks"]["T-21"]["verifier"], "tester")
         project = self.root / "job" / "repo"
         self.assertTrue((project / "src" / "feature.txt").is_file())
         self.assertTrue((project / "src" / "export.txt").is_file())  # the mid-run story was built
@@ -203,6 +209,9 @@ class EndToEndTests(unittest.TestCase):
         remote_files = subprocess.run(["git", "ls-tree", "-r", "--name-only", "main"], cwd=self.remote,
                                       capture_output=True, text=True, check=True).stdout.split()
         self.assertIn("FACTORY.md", remote_files)
+        readme = subprocess.run(["git", "show", "main:README.md"], cwd=self.remote, capture_output=True,
+                                text=True, check=True).stdout
+        self.assertIn("Save and export appointments.", readme)  # the README update reached main
         self.assertIn("factory-logs/ledger.jsonl", remote_files)
         test_runs = [e["payload"] for e in events if e["type"] == "test_run"]
         self.assertTrue(any(t.get("passed") == 3 for t in test_runs))
