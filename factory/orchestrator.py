@@ -354,6 +354,12 @@ class Orchestrator:
     def checkpoint(self) -> Checkpoint:
         return self._writer.checkpoint()
 
+    def model_gateway(self, config: Any, **kwargs: Any) -> Any:
+        """A ModelGateway that records through this orchestrator's ledger writer (W§0.4)."""
+        from factory.gateway import ModelGateway
+
+        return ModelGateway(config, self._writer, **kwargs)
+
     # ------------------------------------------------------------------
     # Planning
     # ------------------------------------------------------------------
