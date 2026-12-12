@@ -1,0 +1,57 @@
+# ------------------------------------------------------------------
+# Secrets and credentials — never committed (C§8.4)
+# ------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa*
+id_ed25519*
+secrets/
+credentials/
+*credentials*.json
+*secret*.json
+.netrc
+.npmrc
+.pypirc
+
+# ------------------------------------------------------------------
+# Local environment and tool state
+# ------------------------------------------------------------------
+.venv/
+venv/
+env/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+dist/
+build/
+coverage/
+.coverage
+htmlcov/
+
+# Claude Code local (per-user) settings
+.claude/settings.local.json
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ------------------------------------------------------------------
+# NOTE: factory records are deliberately NOT ignored.
+# .factory/ (policy, ledger.jsonl, evidence/, handoffs/, reviews/)
+# is the audit trail required by OR3 and must stay under version control.
+# Factory run worktrees and scratch copies live outside this repository.
+# ------------------------------------------------------------------
